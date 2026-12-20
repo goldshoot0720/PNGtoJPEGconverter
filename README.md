@@ -1,5 +1,7 @@
 # avaloniaPNGtoJPEGconverter
 
+[![GitHub Actions：npm 安裝與轉檔測試](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml/badge.svg?branch=main)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) · [四平台測試結果](#npm-安裝與轉檔測試)
+
 一款基於 Avalonia 的桌面小程式，可批次選取圖片、輸入圖片網址，並轉換成 JPEG。
 
 ## 下載
@@ -39,6 +41,19 @@ framepress.cmd --help
 以上 PATH 設定只對目前的終端機生效。重新開啟後可再執行設定 PATH 的那一行。以 `framepress -r "photos/*.png" -q 90 -o JPEG` 批次轉檔，PowerShell 可使用 `framepress.cmd`。
 
 [四個平台的離線安裝包及 SHA-256](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/tag/cli-v1.0.1) · [CLI 使用範例](#framepress-cli)
+
+#### npm 安裝與轉檔測試
+
+Framepress CLI v1.0.1 在四個平台均通過測試。各平台都使用 `npm install -g --ignore-scripts` 安裝 GitHub Releases 的對應套件，並確認 PNG 和 TIFF 樣本都能轉成 256 × 256 的 JPEG。
+
+| 平台 | npm 安裝 | PNG → JPEG | TIFF → JPEG | 驗證方式 |
+| --- | :---: | :---: | :---: | --- |
+| macOS Apple Silicon（ARM64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | 本機實測 |
+| macOS Intel（x64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151612) |
+| Windows x64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151827) |
+| Windows ARM64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151826) |
+
+Windows 兩個架構均使用 CMD 轉換 PNG，使用 PowerShell 轉換 TIFF。頁首徽章顯示 `main` 分支最近一次手動執行的三平台測試狀態。[查看 v1.0.1 完整測試紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170)
 
 ### 舊版 Framepress CLI v1.0.0（ZIP，未包含本次安全更新）
 
