@@ -1,5 +1,10 @@
 name: Test released npm packages
 on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: [.github/workflows/npm-release.yml]
   workflow_dispatch:
     inputs:
       version:
@@ -12,10 +17,14 @@ permissions:
 
 jobs:
   conversion:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'cli-v')
     strategy:
       fail-fast: false
       matrix:
         include:
+          - runner: macos-15
+            rid: osx-arm64
+            arch: arm64
           - runner: macos-15-intel
             rid: osx-x64
             arch: x64
@@ -40,10 +49,11 @@ jobs:
       - name: Install published package without lifecycle scripts
         shell: pwsh
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ github.event.release.tag_name || inputs.version || '1.0.1' }}
           RID: ${{ matrix.rid }}
           ARCH: ${{ matrix.arch }}
         run: |
+          $env:VERSION = $env:VERSION -replace '^cli-v', ''
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           if ((node -p process.arch) -ne $env:ARCH -or '${{ runner.arch }}' -ne $env:ARCH) {
             throw 'Runner or Node architecture mismatch'
@@ -55,7 +65,7 @@ jobs:
           if (!$IsWindows) { $prefix = Join-Path $prefix bin }
           $prefix >> $env:GITHUB_PATH
 
-      - name: Convert PNG and TIFF on Intel Mac
+      - name: Convert PNG and TIFF on macOS
         if: runner.os == 'macOS'
         shell: bash
         run: |
