@@ -47,7 +47,7 @@ internal static class JpegConverter
             using var image = new MagickImage(sourcePath);
             image.AutoOrient();
             image.BackgroundColor = MagickColors.White;
-            image.Alpha(AlphaOption.Remove);
+            image.Alpha(AlphaAction.Remove);
             image.Format = MagickFormat.Jpeg;
             image.Quality = (uint)Math.Clamp(quality, 1, 100);
 
