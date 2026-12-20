@@ -39,3 +39,25 @@ dotnet run
 ```powershell
 dotnet build
 ```
+
+## Framepress CLI
+
+在專案根目錄使用 .NET 8 SDK 或更新版本建置。以下指令會產生含執行環境的版本，請保留整個輸出資料夾。
+
+### macOS 終端機（Apple Silicon，Intel 請改用 osx-x64）
+
+```sh
+dotnet publish cli -c Release -r osx-arm64 --self-contained true -o artifacts/cli
+./artifacts/cli/framepress "Assets/Framepress.png" -q 90 -o "JPEG 圖片"
+```
+
+### Windows x64（CMD 和 PowerShell 通用）
+
+```powershell
+dotnet publish cli -c Release -r win-x64 --self-contained true -o artifacts/cli
+.\artifacts\cli\framepress.exe "Assets\Framepress.png" -q 90 -o "JPEG 圖片"
+```
+
+可列出多個本機圖片或資料夾，以空格分隔。用 `-r` 包含子資料夾，`-q` 設定品質（1–100，預設 100），`-o` 指定集中輸出的資料夾，省略時存到各來源檔旁。同名檔會加上 `-1`、`-2` 等編號。資料夾掃描也包含 JPEG，重複執行時建議將輸出放在掃描範圍外。
+
+使用 `--help` 查看說明。成功路徑寫到標準輸出，錯誤寫到標準錯誤。結束代碼 0 表示成功，1 表示部分或全部失敗，2 表示參數錯誤。

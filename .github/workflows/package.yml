@@ -33,6 +33,33 @@ jobs:
             --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
             -p:DebugType=None -p:DebugSymbols=false -o publish
 
+      - name: Publish CLI
+        run: dotnet publish cli -c Release -r ${{ matrix.rid }} --self-contained true -o artifacts/cli
+
+      - name: Test CLI in CMD
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: artifacts\cli\framepress.exe Assets\Framepress.png -o "test output"
+
+      - name: Test CLI in PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\artifacts\cli\framepress.exe Assets\Framepress.png -o "test output"
+          if (!(Test-Path "test output/Framepress-1.jpg")) { throw "Missing JPEG" }
+
+      - name: Test CLI and preserve executable permissions
+        if: runner.os == 'macOS'
+        run: |
+          ./artifacts/cli/framepress Assets/Framepress.png -o "test output"
+          test -s "test output/Framepress.jpg"
+          tar -czf framepress.tar.gz -C artifacts/cli .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: framepress-cli-${{ matrix.rid }}
+          path: ${{ runner.os == 'macOS' && 'framepress.tar.gz' || 'artifacts/cli' }}
+
       - name: Verify and package Windows executable
         if: runner.os == 'Windows'
         shell: pwsh
