@@ -48,12 +48,16 @@ Framepress CLI v1.0.1 在四個平台均通過測試。各平台都使用 `npm i
 
 | 平台 | npm 安裝 | PNG → JPEG | TIFF → JPEG | 驗證方式 |
 | --- | :---: | :---: | :---: | --- |
-| macOS Apple Silicon（ARM64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | 本機實測 |
-| macOS Intel（x64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151612) |
-| Windows x64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151827) |
-| Windows ARM64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170/job/156129151826) |
+| macOS Apple Silicon（ARM64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192589) |
+| macOS Intel（x64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192207) |
+| Windows x64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192458) |
+| Windows ARM64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192397) |
 
-Windows 兩個架構均使用 CMD 轉換 PNG，使用 PowerShell 轉換 TIFF。頁首徽章顯示 `main` 分支最近一次手動執行的三平台測試狀態。[查看 v1.0.1 完整測試紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50598911170)
+Windows 兩個架構均使用 CMD 轉換 PNG，使用 PowerShell 轉換 TIFF。[查看 v1.0.1 完整測試紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721)
+
+發布標籤格式為 `cli-vX.Y.Z` 的 GitHub Release 時，GitHub Actions 會自動測試該版本的四個 npm 安裝包。更新 `main` 上的測試工作流程時，會自動測試 v1.0.1。頁首徽章顯示 `main` 的最近一次測試狀態。
+
+若要重跑指定版本，請在 [Test released npm packages](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) 選擇 **Run workflow**，輸入不含 `cli-v` 的版本號，例如 `1.0.1`。
 
 ### 舊版 Framepress CLI v1.0.0（ZIP，未包含本次安全更新）
 
