@@ -1,5 +1,18 @@
-name: Build release packages
-on: workflow_dispatch
+name: Build and release Framepress GUI
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    branches: [main]
+    paths:
+      - '*.cs'
+      - '*.axaml'
+      - '*.csproj'
+      - Imaging.props
+      - Assets/**
+      - packaging/macos/**
+      - packaging/windows/**
+      - .github/workflows/package.yml
 
 permissions:
   contents: read
@@ -8,7 +21,111 @@ env:
   DOTNET_NOLOGO: 'true'
 
 jobs:
-  package:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            rid: osx-arm64
+          - runner: macos-15-intel
+            rid: osx-x64
+          - runner: windows-2022
+            rid: win-x64
+          - runner: windows-11-arm
+            rid: win-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained GUI
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          $arch = $env:RID.Split('-')[1]
+          if ('${{ runner.arch }}' -ne $arch) { throw "Expected a native $arch runner" }
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            dotnet msbuild PngToJpegConverter.csproj -getProperty:Version -nologo
+          }
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version: $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "ARCH=$arch" >> $env:GITHUB_ENV
+          dotnet publish PngToJpegConverter.csproj -c Release -r $env:RID --self-contained true `
+            -p:Version=$version -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None -p:DebugSymbols=false -p:NuGetAuditMode=all -o artifacts/gui/publish
+
+      - name: Sign, archive and test the extracted macOS app
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        shell: bash
+        run: bash packaging/macos/package.sh "$VERSION" "$ARCH"
+
+      - name: Archive and test the extracted Windows app
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Version $env:VERSION -Arch $env:ARCH
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gui-${{ matrix.rid }}
+          path: artifacts/gui/PngToJpegConverter-v*.zip
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    needs: desktop
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: gui-*
+          merge-multiple: true
+          path: packages
+      - name: Publish all four tested ZIPs and verify the downloads
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          files=(PngToJpegConverter-"$GITHUB_REF_NAME"-{macos-arm64,macos-x64,win-arm64,win-x64}.zip)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "Framepress $GITHUB_REF_NAME" \
+            --notes "桌面版內含 .NET。請依作業系統與處理器選擇 ZIP，完整解壓縮後開啟程式。
+
+          | 平台 | 檔名結尾 | 執行檔 |
+          | --- | --- | --- |
+          | Mac（Apple Silicon） | macos-arm64.zip | Framepress.app |
+          | Mac（Intel） | macos-x64.zip | Framepress.app |
+          | Windows（Intel / AMD） | win-x64.zip | PngToJpegConverter.exe |
+          | Windows（ARM64） | win-arm64.zip | PngToJpegConverter.exe |
+
+          macOS 使用臨時簽章，未經 Apple 公證。Windows 執行檔未使用發行者憑證簽署。
+
+          [四平台建置與測試](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID) · [使用說明](https://github.com/$GH_REPO#readme)" \
+            "${files[@]}" SHA256SUMS.txt
+          gh release download "$GITHUB_REF_NAME" --dir downloaded
+          cmp SHA256SUMS.txt downloaded/SHA256SUMS.txt
+          cd downloaded
+          sha256sum --check SHA256SUMS.txt
+
+  # Keep the original manual workflow's CLI archives independent of GUI releases.
+  manual-cli:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -20,18 +137,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
-
-      - name: Publish self-contained executable
-        shell: bash
-        run: |
-          version=$(dotnet msbuild PngToJpegConverter.csproj -getProperty:Version -nologo | tr -d '\r')
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          dotnet publish PngToJpegConverter.csproj -c Release -r "${{ matrix.rid }}" \
-            --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
-            -p:DebugType=None -p:DebugSymbols=false -o publish
 
       - name: Publish CLI
         run: dotnet publish cli -c Release -r ${{ matrix.rid }} --self-contained true -o artifacts/cli
@@ -66,66 +176,7 @@ jobs:
           test -s "test output/Framepress.jpg"
           tar -czf framepress.tar.gz -C artifacts/cli .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: framepress-cli-${{ matrix.rid }}
           path: ${{ runner.os == 'macOS' && 'framepress.tar.gz' || 'artifacts/cli' }}
-
-      - name: Verify and package Windows executable
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $exe = (Resolve-Path publish/PngToJpegConverter.exe).Path
-          Add-Type -AssemblyName System.Drawing
-          $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
-          $bitmap = $icon.ToBitmap()
-          $pixel = $bitmap.GetPixel([int]($bitmap.Width / 7), [int]($bitmap.Height / 2))
-          if ($pixel.B -le $pixel.R -or $pixel.R -le $pixel.G) { throw 'Expected the purple Framepress icon in the executable.' }
-          $bitmap.Dispose()
-          $icon.Dispose()
-
-          $app = Start-Process -FilePath $exe -PassThru
-          try {
-            $timeout = [DateTime]::UtcNow.AddSeconds(60)
-            do {
-              Start-Sleep -Milliseconds 300
-              $app.Refresh()
-              if ($app.HasExited) { throw "App exited with code $($app.ExitCode)." }
-            } while (!$app.MainWindowTitle -and [DateTime]::UtcNow -lt $timeout)
-            if ($app.MainWindowTitle -notlike 'Framepress*') { throw 'Framepress window did not appear.' }
-          } finally {
-            if (!$app.HasExited) { $app.Kill() }
-          }
-          Compress-Archive -LiteralPath $exe -DestinationPath "PngToJpegConverter-v$env:VERSION-win-x64.zip"
-
-      - name: Assemble, sign and verify macOS application
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          test "$(uname -m)" = arm64
-          app="Framepress.app"
-          contents="$app/Contents"
-          mkdir -p "$contents/MacOS" "$contents/Resources"
-          cp publish/PngToJpegConverter "$contents/MacOS/"
-          cp Assets/Framepress.icns "$contents/Resources/"
-          cp packaging/macos/Info.plist "$contents/Info.plist"
-          plutil -insert CFBundleShortVersionString -string "$VERSION" "$contents/Info.plist"
-          plutil -insert CFBundleVersion -string "$VERSION" "$contents/Info.plist"
-          icon=$(plutil -extract CFBundleIconFile raw "$contents/Info.plist")
-          iconutil -c iconset "$contents/Resources/$icon" -o "$RUNNER_TEMP/Framepress.iconset"
-          lipo "$contents/MacOS/PngToJpegConverter" -verify_arch arm64
-          codesign --force --sign - "$app"
-          codesign --verify --strict --verbose "$app"
-          "$contents/MacOS/PngToJpegConverter" &
-          app_pid=$!
-          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
-          sleep 8
-          kill -0 "$app_pid"
-          ditto -c -k --keepParent "$app" "PngToJpegConverter-v$VERSION-macos-arm64.zip"
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: package-${{ matrix.rid }}
-          path: PngToJpegConverter-v*.zip
-          compression-level: 0
-          if-no-files-found: error
