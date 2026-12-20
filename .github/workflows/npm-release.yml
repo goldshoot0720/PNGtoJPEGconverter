@@ -16,16 +16,41 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: CLI release version without the cli-v prefix
-        required: true
-        default: '1.0.1'
+        description: CLI version (leave blank for the latest stable CLI release)
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 jobs:
-  conversion:
+  version:
     if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'cli-v')
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.resolve.outputs.number }}
+    steps:
+      - id: resolve
+        name: Select one CLI version for all platforms
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.version }}
+        run: |
+          if [[ -z "$TAG" ]]; then
+            # The repository's Latest release is reserved for the desktop app.
+            TAG=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+              jq -ser '[.[][] | select(.draft == false and .prerelease == false
+                and (.tag_name | test("^cli-v[0-9]+[.][0-9]+[.][0-9]+$")))]
+                | max_by(.published_at).tag_name')
+          fi
+          version=${TAG#cli-v}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid CLI version' >&2; exit 1; }
+          echo "Testing Framepress CLI v$version"
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+
+  conversion:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -64,12 +89,10 @@ jobs:
         shell: pwsh
         env:
           LOCAL_PACKAGE: ${{ inputs.local_package }}
-          VERSION: ${{ github.event.release.tag_name || inputs.version || '1.0.1' }}
+          VERSION: ${{ needs.version.outputs.number }}
           RID: ${{ matrix.rid }}
           ARCH: ${{ matrix.arch }}
         run: |
-          $env:VERSION = $env:VERSION -replace '^cli-v', ''
-          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
           if ((node -p process.arch) -ne $env:ARCH -or '${{ runner.arch }}' -ne $env:ARCH) {
             throw 'Runner or Node architecture mismatch'
           }
@@ -79,6 +102,8 @@ jobs:
           if ($env:LOCAL_PACKAGE -eq 'true') { $url = (Resolve-Path "packages/$file").Path }
           npm install -g --prefix $prefix --allow-remote=root --ignore-scripts $url
           if ($LASTEXITCODE) { throw 'npm install failed' }
+          npm list -g --prefix $prefix --depth=0 "framepress-cli-$env:RID@$env:VERSION"
+          if ($LASTEXITCODE) { throw 'Unexpected package name or version' }
           if (!$IsWindows) { $prefix = Join-Path $prefix bin }
           $prefix >> $env:GITHUB_PATH
 
