@@ -1,15 +1,27 @@
 # Framepress
 
+[![GitHub Actions：桌面版建置、測試與發布](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/package.yml/badge.svg)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/package.yml)
 [![GitHub Actions：CLI 自動發布](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/publish-cli.yml/badge.svg)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/publish-cli.yml)
-[![GitHub Actions：npm 安裝與轉檔測試](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml/badge.svg?branch=main)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) · [四平台測試結果](#npm-安裝與轉檔測試)
+[![GitHub Actions：npm 安裝與轉檔測試](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml/badge.svg?branch=main)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) · [GUI 測試結果](#桌面版建置測試與發布) · [CLI 測試結果](#npm-安裝與轉檔測試)
 
 Framepress 可將多張圖片轉成 JPEG。桌面版支援本機圖片和圖片網址，命令列版（CLI）可批次處理本機檔案、資料夾和管線輸入。
 
 ## 下載
 
-### 桌面版
+### 桌面版 v1.2.0（GUI）
 
-Windows x64 和 Apple Silicon Mac 都可下載內含 .NET 執行環境的 ZIP。解壓縮後，在 Windows 執行 `PngToJpegConverter.exe`，在 macOS 開啟 `Framepress.app`。[下載最新版本](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/latest)
+請依電腦的處理器選擇 ZIP，完整解壓縮後開啟程式。四個版本都內含 .NET，無須另行安裝。
+
+| 作業系統 | 處理器 | 下載 | 解壓縮後開啟 | GUI 測試 |
+| --- | --- | --- | --- | :---: |
+| macOS | Apple Silicon（M 系列） | [macOS ARM64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/v1.2.0/PngToJpegConverter-v1.2.0-macos-arm64.zip) | `Framepress.app` | [通過](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50615083533/job/156179938114) |
+| macOS | Intel | [macOS x64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/v1.2.0/PngToJpegConverter-v1.2.0-macos-x64.zip) | `Framepress.app` | [通過](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50615083533/job/156179938015) |
+| Windows | Intel / AMD 64 位元 | [Windows x64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/v1.2.0/PngToJpegConverter-v1.2.0-win-x64.zip) | `PngToJpegConverter.exe` | [通過](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50615083533/job/156179938073) |
+| Windows | ARM64 | [Windows ARM64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/v1.2.0/PngToJpegConverter-v1.2.0-win-arm64.zip) | `PngToJpegConverter.exe` | [通過](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50615083533/job/156179937881) |
+
+macOS 版使用臨時簽章，未經 Apple 公證。Windows 版未使用發行者憑證簽署。首次開啟時，系統可能會顯示警告。
+
+[最新桌面版](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/latest) · [SHA-256 校驗清單](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/v1.2.0/SHA256SUMS.txt) · [v1.2.0 建置、測試與發布紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50615083533)
 
 ### Framepress CLI v1.0.2（npm 安裝）
 
@@ -185,6 +197,34 @@ dotnet publish cli -c Release -r osx-arm64 --self-contained true -o artifacts/cl
 ```powershell
 dotnet publish cli -c Release -r win-x64 --self-contained true -o artifacts/cli
 .\artifacts\cli\framepress.exe "Assets\Framepress.png" -q 90 -o "JPEG 圖片"
+```
+
+## 桌面版建置、測試與發布
+
+[Build and release Framepress GUI](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/package.yml) 會在 `main` 的桌面版程式、共用圖片套件或打包設定變更時執行，也能在 Actions 頁面選擇 **Run workflow** 手動驗證。這兩種方式都會產生供下載的測試檔，並保留現有的 GitHub Releases。
+
+1. 在 macOS 和 Windows 各自的 ARM64、x64 執行環境建置單一執行檔。macOS 版會組裝成 `Framepress.app` 並加上臨時簽章。
+2. 解壓縮每個 ZIP，檢查程式架構與圖示。macOS 會驗證簽章，Windows 會額外檢查主視窗標題。
+3. 啟動解壓後的 GUI，透過 `--self-test` 匯入並預覽同名 PNG 和 TIFF，確認兩張圖片各自輸出為 256 × 256 的 JPEG，且沒有互相覆蓋。
+
+維護者推送新的 `vX.Y.Z` 標籤時，工作流程會使用標籤指定的版本重新建置。四個平台全數通過後，才會將四個 ZIP 和 `SHA256SUMS.txt` 發布至 GitHub Releases，標為 **Latest**，再下載發布檔核對 SHA-256。CLI 使用獨立的 `cli-vX.Y.Z` 標籤。
+
+### 在本機驗證桌面版
+
+完整解壓縮後，在包含程式的資料夾開啟終端機。自我測試會開啟主視窗，在暫存資料夾完成上述轉檔測試後自動關閉。結束代碼 `0` 代表通過。
+
+**macOS 終端機**
+
+```sh
+./Framepress.app/Contents/MacOS/PngToJpegConverter --self-test
+echo $?
+```
+
+**Windows PowerShell**
+
+```powershell
+$app = Start-Process .\PngToJpegConverter.exe -ArgumentList '--self-test' -PassThru -Wait
+$app.ExitCode
 ```
 
 ## 自動發布 CLI
