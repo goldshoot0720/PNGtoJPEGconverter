@@ -1,8 +1,10 @@
 using PngToJpegConverter;
 
-Console.OutputEncoding = System.Text.Encoding.UTF8;
+Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 const string usage = """
-    framepress [選項] <圖片或資料夾> ...
+    framepress [選項] <圖片、資料夾或檔名模式> ...
+      --stdin                從標準輸入逐行讀取路徑（UTF-8）
+      範例：framepress "photos/*.png" -r -o JPEG
       -o, --output <資料夾>   預設存到各來源檔所在資料夾
       -q, --quality <1-100>  JPEG 品質，預設 100
       -r, --recursive        包含子資料夾
@@ -13,7 +15,7 @@ const string usage = """
 var inputs = new List<string>();
 string? output = null;
 int quality = 100;
-bool recursive = false;
+bool recursive = false, readStdin = false;
 for (int i = 0; i < args.Length; i++)
 {
     switch (args[i])
@@ -21,6 +23,9 @@ for (int i = 0; i < args.Length; i++)
         case "-h" or "--help":
             Console.WriteLine(usage);
             return 0;
+        case "--stdin":
+            readStdin = true;
+            break;
         case "-r" or "--recursive":
             recursive = true;
             break;
@@ -43,6 +48,13 @@ for (int i = 0; i < args.Length; i++)
             break;
     }
 }
+if (readStdin)
+{
+    Console.InputEncoding = new System.Text.UTF8Encoding(false);
+    while (Console.ReadLine() is { } line)
+        if (!string.IsNullOrWhiteSpace(line)) inputs.Add(line);
+}
+if (inputs.Any(string.IsNullOrWhiteSpace)) return UsageError("路徑不可空白。");
 if (inputs.Count == 0) return UsageError("請指定圖片或資料夾。");
 
 var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -52,6 +64,7 @@ var extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
 var options = new EnumerationOptions
 {
     RecurseSubdirectories = recursive,
+    MatchCasing = MatchCasing.CaseInsensitive,
     AttributesToSkip = FileAttributes.ReparsePoint,
     IgnoreInaccessible = false
 };
@@ -63,15 +76,25 @@ foreach (var input in inputs)
     try
     {
         var path = Path.GetFullPath(input);
-        if (Directory.Exists(path))
+        if (File.Exists(path))
         {
-            var matches = Directory.GetFiles(path, "*", options)
-                .Where(file => extensions.Contains(Path.GetExtension(file))).Order(StringComparer.Ordinal).ToArray();
-            if (matches.Length == 0) throw new IOException("找不到支援的圖片。");
-            files.UnionWith(matches);
+            files.Add(path);
+            continue;
         }
-        else if (File.Exists(path)) files.Add(path);
-        else throw new IOException("找不到檔案或資料夾。");
+
+        var pattern = "*";
+        if (!Directory.Exists(path))
+        {
+            pattern = Path.GetFileName(path);
+            if (!pattern.Contains('*') && !pattern.Contains('?'))
+                throw new IOException("找不到檔案或資料夾。");
+            path = Path.GetDirectoryName(path)!;
+        }
+
+        var matches = Directory.EnumerateFiles(path, pattern, options)
+            .Where(file => extensions.Contains(Path.GetExtension(file))).Order(StringComparer.Ordinal).ToArray();
+        if (matches.Length == 0) throw new IOException("找不到支援的圖片。");
+        files.UnionWith(matches);
     }
     catch (Exception ex)
     {

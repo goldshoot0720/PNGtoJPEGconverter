@@ -39,18 +39,29 @@ jobs:
       - name: Test CLI in CMD
         if: runner.os == 'Windows'
         shell: cmd
-        run: artifacts\cli\framepress.exe Assets\Framepress.png -o "test output"
+        run: |
+          echo Assets\Framepress.png| artifacts\cli\framepress.exe --stdin "Assets\Frame?????.PNG" -o "test output"
+          if errorlevel 1 exit /b 1
+          if not exist "test output\Framepress.jpg" exit /b 1
+          if exist "test output\Framepress-1.jpg" exit /b 1
 
       - name: Test CLI in PowerShell
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          .\artifacts\cli\framepress.exe Assets\Framepress.png -o "test output"
+          $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          "Assets\Framepress.png" | .\artifacts\cli\framepress.exe --stdin -o "test output"
+          if ($LASTEXITCODE -ne 0) { throw "Conversion failed" }
           if (!(Test-Path "test output/Framepress-1.jpg")) { throw "Missing JPEG" }
 
       - name: Test CLI and preserve executable permissions
         if: runner.os == 'macOS'
         run: |
+          mkdir -p "圖片 A/sub"
+          cp Assets/Framepress.png "圖片 A/sub/測試.PNG"
+          echo "圖片 A/sub/測試.PNG" | ./artifacts/cli/framepress --stdin -r "圖片 A/*.png" -o "test output"
+          test -s "test output/測試.jpg"
+          test ! -e "test output/測試-1.jpg"
           ./artifacts/cli/framepress Assets/Framepress.png -o "test output"
           test -s "test output/Framepress.jpg"
           tar -czf framepress.tar.gz -C artifacts/cli .
