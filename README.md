@@ -1,8 +1,9 @@
-# avaloniaPNGtoJPEGconverter
+# Framepress
 
+[![GitHub Actions：CLI 自動發布](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/publish-cli.yml/badge.svg)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/publish-cli.yml)
 [![GitHub Actions：npm 安裝與轉檔測試](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml/badge.svg?branch=main)](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) · [四平台測試結果](#npm-安裝與轉檔測試)
 
-一款基於 Avalonia 的桌面小程式，可批次選取圖片、輸入圖片網址，並轉換成 JPEG。
+Framepress 可將多張圖片轉成 JPEG。桌面版支援本機圖片和圖片網址，命令列版（CLI）可批次處理本機檔案、資料夾和管線輸入。
 
 ## 下載
 
@@ -10,14 +11,23 @@
 
 Windows x64 和 Apple Silicon Mac 都可下載內含 .NET 執行環境的 ZIP。解壓縮後，在 Windows 執行 `PngToJpegConverter.exe`，在 macOS 開啟 `Framepress.app`。[下載最新版本](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/latest)
 
-### Framepress CLI v1.0.1（npm 安裝）
+### Framepress CLI v1.0.2（npm 安裝）
 
-先安裝 Node.js 和 npm。每個安裝包都內含對應平台的 .NET 執行環境。安裝後可離線轉檔，無須執行安裝腳本。請依 Node.js 架構選擇安裝包，可用 `node -p "process.arch"` 查詢。
+先安裝 Node.js 和 npm，執行 `node -p "process.arch"` 確認架構。每個 `.tgz` 都內含對應平台的 .NET 執行環境。安裝後可離線轉檔。
+
+| 系統 | Node.js 架構 | npm 安裝包 |
+| --- | --- | --- |
+| macOS Apple Silicon | `arm64` | [osx-arm64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-osx-arm64-1.0.2.tgz) |
+| macOS Intel | `x64` | [osx-x64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-osx-x64-1.0.2.tgz) |
+| Windows Intel / AMD | `x64` | [win-x64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-win-x64-1.0.2.tgz) |
+| Windows ARM64 | `arm64` | [win-arm64](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-win-arm64-1.0.2.tgz) |
+
+[版本說明](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/tag/cli-v1.0.2) · [SHA-256 校驗清單](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/SHA256SUMS.txt) · [CLI 使用範例](#framepress-cli)
 
 **macOS 終端機**（Apple Silicon，Intel 請將 `osx-arm64` 改為 `osx-x64`）
 
 ```sh
-npm install -g --prefix "$HOME/.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-osx-arm64-1.0.1.tgz
+npm install -g --prefix "$HOME/.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-osx-arm64-1.0.2.tgz
 export PATH="$HOME/.local/bin:$PATH"
 framepress --help
 ```
@@ -25,7 +35,7 @@ framepress --help
 **Windows CMD**（ARM64 請將 `win-x64` 改為 `win-arm64`）
 
 ```bat
-npm install -g --prefix "%USERPROFILE%\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-win-x64-1.0.1.tgz
+npm install -g --prefix "%USERPROFILE%\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-win-x64-1.0.2.tgz
 set "PATH=%USERPROFILE%\.local;%PATH%"
 framepress --help
 ```
@@ -33,31 +43,25 @@ framepress --help
 **Windows PowerShell**（ARM64 請將 `win-x64` 改為 `win-arm64`）
 
 ```powershell
-npm.cmd install -g --prefix "$HOME\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-win-x64-1.0.1.tgz
+npm.cmd install -g --prefix "$HOME\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.2/framepress-cli-win-x64-1.0.2.tgz
 $env:Path = "$HOME\.local;$env:Path"
 framepress.cmd --help
 ```
 
 以上 PATH 設定只對目前的終端機生效。重新開啟後可再執行設定 PATH 的那一行。以 `framepress -r "photos/*.png" -q 90 -o JPEG` 批次轉檔，PowerShell 可使用 `framepress.cmd`。
 
-[四個平台的離線安裝包及 SHA-256](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/tag/cli-v1.0.1) · [CLI 使用範例](#framepress-cli)
-
 #### npm 安裝與轉檔測試
 
-Framepress CLI v1.0.1 在四個平台均通過測試。各平台都使用 `npm install -g --ignore-scripts` 安裝 GitHub Releases 的對應套件，並確認 PNG 和 TIFF 樣本都能轉成 256 × 256 的 JPEG。
+GitHub Actions 在發布 v1.0.2 前先安裝各平台的建置產物，發布後再從 GitHub Releases 下載並重測。兩輪都使用 `--ignore-scripts`，並確認 PNG 和 TIFF 樣本都能轉成 256 × 256 的 JPEG。
 
-| 平台 | npm 安裝 | PNG → JPEG | TIFF → JPEG | 驗證方式 |
+| 平台 | npm 安裝 | PNG → JPEG | TIFF → JPEG | 發布後測試紀錄 |
 | --- | :---: | :---: | :---: | --- |
-| macOS Apple Silicon（ARM64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192589) |
-| macOS Intel（x64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192207) |
-| Windows x64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192458) |
-| Windows ARM64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721/job/156131192397) |
+| macOS Apple Silicon（ARM64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599796000/job/156132442311) |
+| macOS Intel（x64） | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599796000/job/156132442313) |
+| Windows x64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599796000/job/156132442303) |
+| Windows ARM64 | ✅ 通過 | ✅ 通過 | ✅ 通過 | [GitHub Actions](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599796000/job/156132442335) |
 
-Windows 兩個架構均使用 CMD 轉換 PNG，使用 PowerShell 轉換 TIFF。[查看 v1.0.1 完整測試紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599576721)
-
-發布標籤格式為 `cli-vX.Y.Z` 的 GitHub Release 時，GitHub Actions 會自動測試該版本的四個 npm 安裝包。更新 `main` 上的測試工作流程時，會自動測試 v1.0.1。頁首徽章顯示 `main` 的最近一次測試狀態。
-
-若要重跑指定版本，請在 [Test released npm packages](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) 選擇 **Run workflow**，輸入不含 `cli-v` 的版本號，例如 `1.0.1`。
+Windows 兩個架構均使用 CMD 轉換 PNG，使用 PowerShell 轉換 TIFF。[查看 v1.0.2 建置、測試與發布紀錄](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/runs/50599796000)
 
 ### 舊版 Framepress CLI v1.0.0（ZIP，未包含本次安全更新）
 
@@ -108,28 +112,30 @@ dotnet build
 
 ## Framepress CLI
 
-在解壓縮後包含執行檔的資料夾開啟終端機。以下範例假設你已在這裡建立 `photos` 資料夾，並放入 `sample.png` 和其他圖片。第一行只轉換單張圖片，第二行會搜尋所有子資料夾中的 PNG，將 JPEG 品質設為 90，並自動建立「JPEG 圖片」輸出資料夾。
+以下範例使用 npm 安裝的 CLI。請在目前目錄建立 `photos` 資料夾，並放入 `sample.png` 和其他圖片。第一行只轉換單張圖片，第二行會搜尋所有子資料夾中的 PNG，將 JPEG 品質設為 90，並自動建立「JPEG 圖片」輸出資料夾。
 
 ### macOS 終端機
 
 ```sh
-./framepress "photos/sample.png" -o JPEG
-./framepress -r "photos/*.png" -q 90 -o "JPEG 圖片"
+framepress "photos/sample.png" -o JPEG
+framepress -r "photos/*.png" -q 90 -o "JPEG 圖片"
 ```
 
 ### Windows CMD
 
 ```bat
-framepress.exe "photos\sample.png" -o JPEG
-framepress.exe -r "photos\*.png" -q 90 -o "JPEG 圖片"
+framepress "photos\sample.png" -o JPEG
+framepress -r "photos\*.png" -q 90 -o "JPEG 圖片"
 ```
 
 ### Windows PowerShell
 
 ```powershell
-.\framepress.exe "photos\sample.png" -o JPEG
-.\framepress.exe -r "photos\*.png" -q 90 -o "JPEG 圖片"
+framepress.cmd "photos\sample.png" -o JPEG
+framepress.cmd -r "photos\*.png" -q 90 -o "JPEG 圖片"
 ```
+
+若使用舊版 ZIP，請在解壓縮目錄執行，將上述指令開頭改為 macOS 的 `./framepress` 或 Windows 的 `.\framepress.exe`。
 
 ### 選項與結束代碼
 
@@ -139,19 +145,19 @@ framepress.exe -r "photos\*.png" -q 90 -o "JPEG 圖片"
 
 ### 依檔名篩選或透過管線轉檔
 
-請將含有萬用字元的路徑放在雙引號內，讓 Framepress 統一比對。只有檔名部分支援 `*`（任意長度）和 `?`（一個字元），比對時忽略大小寫。`--stdin` 逐行讀取 UTF-8 路徑，每行一筆，行內不加引號。可搭配命令列路徑，重複的完整路徑只處理一次。以下範例沿用解壓縮目錄中的 `photos` 資料夾。
+請將含有萬用字元的路徑放在雙引號內，讓 Framepress 統一比對。只有檔名部分支援 `*`（任意長度）和 `?`（一個字元），比對時忽略大小寫。`--stdin` 逐行讀取 UTF-8 路徑，每行一筆，行內不加引號。可搭配命令列路徑，重複的完整路徑只處理一次。以下範例沿用目前目錄中的 `photos` 資料夾。
 
 **macOS 終端機**
 
 ```sh
-find photos -iname '*.png' | ./framepress --stdin -o JPEG
+find photos -iname '*.png' | framepress --stdin -o JPEG
 ```
 
 **Windows CMD**（使用中文管線時先切換至 UTF-8）
 
 ```bat
 chcp 65001
-dir /b /s /a-d "photos\*.png" | framepress.exe --stdin -o JPEG
+dir /b /s /a-d "photos\*.png" | framepress --stdin -o JPEG
 ```
 
 **PowerShell**（Windows PowerShell 5.1 請設定管線編碼）
@@ -160,7 +166,7 @@ dir /b /s /a-d "photos\*.png" | framepress.exe --stdin -o JPEG
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-ChildItem photos -Recurse -File -Filter *.png |
     Select-Object -ExpandProperty FullName |
-    .\framepress.exe --stdin -o JPEG
+    framepress.cmd --stdin -o JPEG
 ```
 
 ## 從原始碼建置 CLI
@@ -180,3 +186,16 @@ dotnet publish cli -c Release -r osx-arm64 --self-contained true -o artifacts/cl
 dotnet publish cli -c Release -r win-x64 --self-contained true -o artifacts/cli
 .\artifacts\cli\framepress.exe "Assets\Framepress.png" -q 90 -o "JPEG 圖片"
 ```
+
+## 自動發布 CLI
+
+維護者將新的 `cli-vX.Y.Z` 標籤推送至 GitHub 後，[Publish Framepress CLI](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/publish-cli.yml) 會自動執行以下步驟。
+
+1. 從標籤取得版本號，分別執行 `dotnet publish` 和 `npm pack`，產生四個自帶 .NET 的安裝包。
+2. 在對應的 macOS 和 Windows 執行環境安裝套件並測試轉檔。任一平台失敗就停止發布。
+3. 將四個通過測試的 `.tgz` 和 `SHA256SUMS.txt` 上傳至 GitHub Releases。套件以 GitHub 下載網址安裝，桌面版保留 Latest 標記。
+4. 從公開網址重新安裝並測試四個平台。這一步在發布後執行，失敗時已發布的檔案仍會保留。
+
+若只想驗證已發布的套件，可在 [Test released npm packages](https://github.com/goldshoot0720/PNGtoJPEGconverter/actions/workflows/npm-release.yml) 選擇 **Run workflow**。版本欄位留空會測試最近發布的 CLI 正式版，也可輸入指定版本，例如 `1.0.2`。
+
+要在本機試打包，請在專案根目錄用 Bash 執行 `bash packaging/npm/pack.sh 1.0.2`。安裝包會存入 `artifacts/npm/`，不會上傳。只打包單一平台時，可在版本號後加上平台代號，例如 `osx-arm64`。
