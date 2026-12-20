@@ -5,6 +5,14 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/npm-release.yml]
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      local_package:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       version:
@@ -46,9 +54,16 @@ jobs:
           architecture: ${{ matrix.arch }}
           package-manager-cache: false
 
-      - name: Install published package without lifecycle scripts
+      - uses: actions/download-artifact@v8
+        if: inputs.local_package
+        with:
+          name: npm-${{ matrix.rid }}
+          path: packages
+
+      - name: Install npm package without lifecycle scripts
         shell: pwsh
         env:
+          LOCAL_PACKAGE: ${{ inputs.local_package }}
           VERSION: ${{ github.event.release.tag_name || inputs.version || '1.0.1' }}
           RID: ${{ matrix.rid }}
           ARCH: ${{ matrix.arch }}
@@ -59,7 +74,9 @@ jobs:
             throw 'Runner or Node architecture mismatch'
           }
           $prefix = Join-Path $env:RUNNER_TEMP 'npm-global'
-          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/cli-v$env:VERSION/framepress-cli-$env:RID-$env:VERSION.tgz"
+          $file = "framepress-cli-$env:RID-$env:VERSION.tgz"
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/cli-v$env:VERSION/$file"
+          if ($env:LOCAL_PACKAGE -eq 'true') { $url = (Resolve-Path "packages/$file").Path }
           npm install -g --prefix $prefix --allow-remote=root --ignore-scripts $url
           if ($LASTEXITCODE) { throw 'npm install failed' }
           if (!$IsWindows) { $prefix = Join-Path $prefix bin }

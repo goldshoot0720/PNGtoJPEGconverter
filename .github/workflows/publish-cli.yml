@@ -1,0 +1,77 @@
+name: Publish Framepress CLI
+on:
+  push:
+    tags: ['cli-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [osx-arm64, osx-x64, win-arm64, win-x64]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Publish self-contained CLI and pack npm tarball
+        run: bash packaging/npm/pack.sh "${GITHUB_REF_NAME#cli-v}" "${{ matrix.rid }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-${{ matrix.rid }}
+          path: artifacts/npm/*.tgz
+          if-no-files-found: error
+          compression-level: 0
+
+  test:
+    needs: build
+    uses: ./.github/workflows/npm-release.yml
+    with:
+      version: ${{ github.ref_name }}
+      local_package: true
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: npm-*
+          merge-multiple: true
+          path: packages
+      - name: Release the four tested packages and checksums
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=${GITHUB_REF_NAME#cli-v}
+          files=(framepress-cli-{osx-arm64,osx-x64,win-arm64,win-x64}-"$version".tgz)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "Framepress CLI v$version" \
+            --notes "macOS 與 Windows 的 ARM64、x64 離線 npm 安裝包，內含 .NET。請依 Node.js 架構選擇檔案。
+
+          安裝範例（macOS Apple Silicon）
+          \`npm install -g --allow-remote=root --ignore-scripts https://github.com/$GH_REPO/releases/download/$GITHUB_REF_NAME/${files[0]}\`
+
+          [安裝與使用說明](https://github.com/$GH_REPO#readme) · [四平台測試](https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID)" \
+            "${files[@]}" SHA256SUMS.txt
+
+  verify-downloads:
+    needs: publish
+    uses: ./.github/workflows/npm-release.yml
+    with:
+      version: ${{ github.ref_name }}
