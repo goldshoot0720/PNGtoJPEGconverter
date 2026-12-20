@@ -1,5 +1,8 @@
 using ImageMagick;
 using SkiaSharp;
+#if MAGICK_NET_14
+using AlphaAction = ImageMagick.AlphaOption;
+#endif
 
 namespace PngToJpegConverter;
 

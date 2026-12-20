@@ -8,7 +8,39 @@
 
 Windows x64 和 Apple Silicon Mac 都可下載內含 .NET 執行環境的 ZIP。解壓縮後，在 Windows 執行 `PngToJpegConverter.exe`，在 macOS 開啟 `Framepress.app`。[下載最新版本](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/latest)
 
-### Framepress CLI v1.0.0
+### Framepress CLI v1.0.1（npm 安裝）
+
+先安裝 Node.js 和 npm。每個安裝包都內含對應平台的 .NET 執行環境。安裝後可離線轉檔，無須執行安裝腳本。請依 Node.js 架構選擇安裝包，可用 `node -p "process.arch"` 查詢。
+
+**macOS 終端機**（Apple Silicon，Intel 請將 `osx-arm64` 改為 `osx-x64`）
+
+```sh
+npm install -g --prefix "$HOME/.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-osx-arm64-1.0.1.tgz
+export PATH="$HOME/.local/bin:$PATH"
+framepress --help
+```
+
+**Windows CMD**（ARM64 請將 `win-x64` 改為 `win-arm64`）
+
+```bat
+npm install -g --prefix "%USERPROFILE%\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-win-x64-1.0.1.tgz
+set "PATH=%USERPROFILE%\.local;%PATH%"
+framepress --help
+```
+
+**Windows PowerShell**（ARM64 請將 `win-x64` 改為 `win-arm64`）
+
+```powershell
+npm.cmd install -g --prefix "$HOME\.local" --allow-remote=root --ignore-scripts https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/download/cli-v1.0.1/framepress-cli-win-x64-1.0.1.tgz
+$env:Path = "$HOME\.local;$env:Path"
+framepress.cmd --help
+```
+
+以上 PATH 設定只對目前的終端機生效。重新開啟後可再執行設定 PATH 的那一行。以 `framepress -r "photos/*.png" -q 90 -o JPEG` 批次轉檔，PowerShell 可使用 `framepress.cmd`。
+
+[四個平台的離線安裝包及 SHA-256](https://github.com/goldshoot0720/PNGtoJPEGconverter/releases/tag/cli-v1.0.1) · [CLI 使用範例](#framepress-cli)
+
+### 舊版 Framepress CLI v1.0.0（ZIP，未包含本次安全更新）
 
 依作業系統和處理器選擇 ZIP。請完整解壓縮並保留所有檔案，無須另裝 .NET。
 
