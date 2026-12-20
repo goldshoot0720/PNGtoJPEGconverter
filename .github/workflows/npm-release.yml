@@ -1,0 +1,99 @@
+name: Test released npm packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: CLI release version without the cli-v prefix
+        required: true
+        default: '1.0.1'
+
+permissions:
+  contents: read
+
+jobs:
+  conversion:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            rid: osx-x64
+            arch: x64
+          - runner: windows-2022
+            rid: win-x64
+            arch: x64
+          - runner: windows-11-arm
+            rid: win-arm64
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+
+      - name: Install published package without lifecycle scripts
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version }}
+          RID: ${{ matrix.rid }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          if ((node -p process.arch) -ne $env:ARCH -or '${{ runner.arch }}' -ne $env:ARCH) {
+            throw 'Runner or Node architecture mismatch'
+          }
+          $prefix = Join-Path $env:RUNNER_TEMP 'npm-global'
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/cli-v$env:VERSION/framepress-cli-$env:RID-$env:VERSION.tgz"
+          npm install -g --prefix $prefix --allow-remote=root --ignore-scripts $url
+          if ($LASTEXITCODE) { throw 'npm install failed' }
+          if (!$IsWindows) { $prefix = Join-Path $prefix bin }
+          $prefix >> $env:GITHUB_PATH
+
+      - name: Convert PNG and TIFF on Intel Mac
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          framepress --help
+          sips -s format tiff Assets/Framepress.png --out sample.tiff
+          framepress Assets/Framepress.png sample.tiff -q 90 -o "JPEG 圖片"
+          for file in "JPEG 圖片/Framepress.jpg" "JPEG 圖片/sample.jpg"; do
+            info=$(sips -g format -g pixelWidth -g pixelHeight "$file")
+            echo "$info"
+            grep -q 'format: jpeg' <<< "$info"
+            grep -q 'pixelWidth: 256' <<< "$info"
+            grep -q 'pixelHeight: 256' <<< "$info"
+          done
+
+      - name: Convert PNG in CMD
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call framepress.cmd --help
+          if errorlevel 1 exit /b 1
+          call framepress.cmd Assets\Framepress.png -q 90 -o "JPEG output"
+          if errorlevel 1 exit /b 1
+
+      - name: Convert TIFF in PowerShell and decode both JPEGs
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $source = [System.Drawing.Image]::FromFile("$PWD/Assets/Framepress.png")
+          try { $source.Save("$PWD/sample.tiff", [System.Drawing.Imaging.ImageFormat]::Tiff) }
+          finally { $source.Dispose() }
+          framepress.cmd sample.tiff -o "JPEG 圖片"
+          if ($LASTEXITCODE) { throw 'TIFF conversion failed' }
+          foreach ($file in 'JPEG output/Framepress.jpg', 'JPEG 圖片/sample.jpg') {
+            $image = [System.Drawing.Image]::FromFile("$PWD/$file")
+            try {
+              if ($image.RawFormat.Guid -ne [System.Drawing.Imaging.ImageFormat]::Jpeg.Guid -or
+                  $image.Width -ne 256 -or $image.Height -ne 256) { throw "Invalid JPEG: $file" }
+              Write-Host "$file verified as 256x256 JPEG"
+            } finally { $image.Dispose() }
+          }
